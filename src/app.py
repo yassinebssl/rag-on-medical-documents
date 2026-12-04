@@ -34,12 +34,7 @@ RETRIEVAL = {
 }
 DEFAULT_RETRIEVAL = "dense"  # stays dense unless the team picks C3 as the final configuration
 SCORE_DECIMALS = 4  # raw scores, never a percentage; RRF scores differ only in the 4th decimal
-# Model choice -> (button label, Ollama model name passed to pipeline.answer as config["model"]).
-MODELS = {
-    "llama3": ("Llama 3", "llama3"),
-    "mistral": ("Mistral 7B", "mistral:7b"),
-}
-DEFAULT_MODEL = next((key for key, (_, name) in MODELS.items() if name == config.DEFAULT_LLM), "llama3")
+MODEL_NAME = config.DEFAULT_LLM  # the page only shows the model in use; the pipeline picks it (LLM_MODEL env var)
 FONTS = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700'
          '&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">')
 
@@ -65,18 +60,16 @@ def status(result: dict[str, Any]) -> tuple[str, str]:
     return "refused", "Refused by the model (the documents do not contain the answer)"
 
 
-def ask(question: str, gate: str = DEFAULT_GATE, retrieval: str = DEFAULT_RETRIEVAL,
-        model: str = DEFAULT_MODEL) -> dict[str, Any]:
+def ask(question: str, gate: str = DEFAULT_GATE, retrieval: str = DEFAULT_RETRIEVAL) -> dict[str, Any]:
     """Run the pipeline once and return what the page shows; an error becomes a status, never a traceback."""
     if not isinstance(question, str) or not question.strip():
         return {"kind": "empty", "status": "Please type a question"}
-    if gate not in GATES or retrieval not in RETRIEVAL or model not in MODELS:
-        return {"kind": "error", "status": f"Error: unknown mode {gate!r} / {retrieval!r} / {model!r}"}
+    if gate not in GATES or retrieval not in RETRIEVAL:
+        return {"kind": "error", "status": f"Error: unknown mode {gate!r} / {retrieval!r}"}
     use_gate = GATES[gate][1]
     retrieval = retrieval if use_gate else "dense"  # without the gate, retrieval is always dense
     try:
-        result = pipeline.answer(question.strip(), {"retrieval": retrieval, "use_refusal_gate": use_gate,
-                                                    "model": MODELS[model][1]})
+        result = pipeline.answer(question.strip(), {"retrieval": retrieval, "use_refusal_gate": use_gate})
     except Exception as error:  # any pipeline failure is shown in the status line
         return {"kind": "error", "status": f"Error: {error}"}
     kind, text = status(result)
@@ -100,6 +93,7 @@ def ask(question: str, gate: str = DEFAULT_GATE, retrieval: str = DEFAULT_RETRIE
         "answer": str(result.get("answer", UNAVAILABLE)),
         "sources": sources,
         "score_label": RETRIEVAL[ran][1],
+        "model": str(run.get("model") or MODEL_NAME),  # the model the pipeline actually used
         "seconds": number(result.get("latency_s")),
     }
 
@@ -119,8 +113,7 @@ with gr.Blocks(title="Medical RAG — WHO and PubMed documents") as demo:
         default_gate=DEFAULT_GATE,
         retrievals=[[mode, label] for mode, (label, _) in RETRIEVAL.items()],
         default_retrieval=DEFAULT_RETRIEVAL,
-        models=[[key, label] for key, (label, _) in MODELS.items()],
-        default_model=DEFAULT_MODEL,
+        model_name=MODEL_NAME,
     )
 
 

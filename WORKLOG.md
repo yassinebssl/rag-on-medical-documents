@@ -1,8 +1,8 @@
-# Worklog: UI score column, UI folder move, model selector
+# Worklog: UI score column, UI folder move, model label
 
 - **Date:** 2026-12-04
 - **Repo:** `benahcenemwassim/rag-medical-p2`
-- **Branch:** `ui-score-column-model-selector` (local, not pushed)
+- **Branch:** `ui-score-column-model-selector` (pushed to `yassinebssl/rag-on-medical-documents` as `rag-medical-p2-ui-changes`)
 - **Project context:** Project 2, "RAG on Medical Documents" (LLM Final Projects 2026-2027, Univ. Ferhat Abbas Sétif 1)
 
 ## 1. Requests
@@ -12,7 +12,7 @@
 3. Verify the exact score fields the backend returns before choosing labels.
 4. Move the `ui` folder out of `src/`.
 5. Remove the "What is the capital of France?" example from the page.
-6. Add a model selector: Llama 3 or Mistral 7B.
+6. Add a model selector: Llama 3 or Mistral 7B. **Later changed:** the selector was removed; the page now shows only a read-only label with the model in use.
 
 ## 2. Backend score verification (done before any UI change)
 
@@ -38,14 +38,13 @@ Notes:
 - Score formatting: every mode now prints the raw value with 4 decimals (`SCORE_DECIMALS = 4`). Before: 2 decimals for dense and rerank, 4 for hybrid. 4 decimals are needed because RRF scores differ only from the 4th decimal on. No percentage conversion anywhere.
 - The label is taken from the retrieval mode the pipeline reports in `result["config"]["retrieval"]`, falling back to the requested mode.
 - The gate block still reads `result["top_score"]` only. Comment added to say it is never a source score.
-- New `MODELS` dict (`llama3` -> `llama3`, `mistral` -> `mistral:7b`) and `DEFAULT_MODEL` (derived from `config.DEFAULT_LLM`, falls back to `llama3`).
-- `ask(question, gate, retrieval, model)` passes `"model"` to `pipeline.answer()`; unknown model keys return an error status.
+- `MODEL_NAME = config.DEFAULT_LLM` is shown on the page as a read-only label. `ask()` keeps its original signature (no model argument), so the pipeline still picks the model (`LLM_MODEL` env var, default `llama3`). The result carries `model` (from `result["config"]["model"]`) so the label shows the model that really answered.
 - `UI` path now `Path(__file__).resolve().parent.parent / "ui"`.
 - Added `import config`.
 
 ### `ui/` (moved from `src/ui/` with `git mv`, history kept)
-- `page.html`: removed the "capital of France" example button and the "or one they do not" wording; added the **Model** segmented control; gate label changed from "Best match similarity" to **"Top dense similarity (refusal gate)"** so it is not confused with the Sources column.
-- `page.js`: new `model` state, `renderSwitch` for models, `server.submit(question, gate, retrieval, model)`.
+- `page.html`: removed the "capital of France" example button and the "or one they do not" wording; added a read-only **Model** label (no switch); gate label changed from "Best match similarity" to **"Top dense similarity (refusal gate)"** so it is not confused with the Sources column.
+- `page.js`: sets the model label from `props.model_name` on load and from `result.model` after each answer. No model state and no extra argument to `server.submit`.
 - `page.css`: Score column width 84px -> 108px so "Dense similarity" and "Reranker score" fit.
 
 ## 4. Tests run
@@ -55,11 +54,10 @@ Environment: temp venv with `gradio==6.32.0`, stub pipeline returning realistic 
 | Check | Result |
 |---|---|
 | Dense, Llama 3 | label "Dense similarity", scores `0.7312`, `0.6841` |
-| Hybrid, Mistral 7B | label "RRF score", scores `0.0328`, `0.0315`; gate figure stays `0.7312` |
+| Hybrid | label "RRF score", scores `0.0328`, `0.0315`; gate figure stays `0.7312` |
 | Hybrid + rerank, Llama 3 | label "Reranker score", scores `0.9132`, `0.0412`; gate figure stays `0.7312` |
 | Gate off + hybrid requested | falls back to dense, label "Dense similarity" |
-| Model name reaching the pipeline | `llama3` and `mistral:7b` |
-| Unknown model key | error status, no traceback |
+| Model label | shows `result["config"]["model"]` from the pipeline, falls back to `config.DEFAULT_LLM` |
 | `app.UI` resolves to `ui/` and `gr.Blocks` builds | yes |
 | `node --check ui/page.js`, `py_compile src/app.py` | pass |
 
@@ -67,10 +65,8 @@ Environment: temp venv with `gradio==6.32.0`, stub pipeline returning realistic 
 
 ## 5. Things to know / follow-ups
 
-- **Mistral 7B must be pulled first:** `ollama pull mistral:7b`. If it is missing, `generate._call_ollama` returns the existing "Model ... is not installed" message, which the page shows as a status.
-- **Prompt tuning:** `PROMPT_TEMPLATE` in `generate.py` was written and evaluated with Llama 3. Mistral may follow the citation format `[DOC001.pdf p.12]` and the exact refusal sentence less reliably. Results from the report (B0/B1/C1/C2/C3) were produced with Llama 3 only.
-- **Evaluation scripts unchanged:** `experiment_configs.py` still uses `config.DEFAULT_LLM`; the selector only affects the demo UI.
+- **Model choice:** switching models is done outside the UI with the `LLM_MODEL` environment variable (for example `LLM_MODEL=mistral:7b`), as already documented in `config.py`.
 - `src/gen_test_tau.py` still contains "What is the capital of France?" as an out-of-scope test question for the refusal threshold. It was left alone on purpose, since it is test data and not part of the UI.
 - README sections are headings only (no text), so there was no path to update. Run command is unchanged: `python src/app.py` from `03_CODE/`.
 - The reranker score range should be confirmed once with the real model (see section 2).
-- **Push:** GitHub access for `benahcenemwassim/rag-medical-p2` was read-only for this session, so nothing was pushed. Changes are in the working tree on a local branch and were also exported as a patch.
+- **Push:** the repo owner's GitHub account was not reachable from this session, so the branch was pushed to the user's own repo (`yassinebssl/rag-on-medical-documents`, branch `rag-medical-p2-ui-changes`). It contains the upstream history plus these commits, so it can be fetched and merged into `benahcenemwassim/rag-medical-p2`.

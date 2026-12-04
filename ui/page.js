@@ -7,7 +7,6 @@ const placeholder = $("#answer").innerHTML;
 const retrievalLabel = $("#retrieval-label").textContent;
 let gate = props.default_gate;
 let retrieval = props.default_retrieval;
-let model = props.default_model;
 
 /** Create an element with a class and text. */
 function el(tag, className, text) {
@@ -135,6 +134,7 @@ function render(result) {
   renderSources(answered ? result.sources : []);
   renderGate(answered ? result : {});
   $("#score-head").textContent = answered ? result.score_label : "Score";
+  if (answered && result.model) $("#model-name").textContent = result.model; // the model that produced this answer
   $("#time").textContent = !answered ? "" : result.seconds === null ? "Time: unavailable" : `Time: ${result.seconds.toFixed(1)} s`;
   const sheet = $("#sheet");
   sheet.dataset.state = answered ? "done" : "idle";
@@ -164,7 +164,7 @@ $("#ask-form").addEventListener("submit", async (event) => {
   const ticker = setInterval(tick, 1000);
   let result;
   try {
-    result = await server.submit(question, gate, gate === "off" ? "dense" : retrieval, model);
+    result = await server.submit(question, gate, gate === "off" ? "dense" : retrieval);
   } catch (error) {
     result = { kind: "error", status: `Error: ${error?.message || error}` };
   }
@@ -187,4 +187,4 @@ renderSwitch($("#gates"), props.gates, gate, (value) => {
   syncRetrieval();
 });
 renderSwitch($("#retrievals"), props.retrievals, retrieval, (value) => (retrieval = value));
-renderSwitch($("#models"), props.models, model, (value) => (model = value));
+$("#model-name").textContent = props.model_name; // read-only: the model the pipeline is set to use
