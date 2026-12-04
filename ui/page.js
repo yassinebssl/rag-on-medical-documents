@@ -7,6 +7,7 @@ const placeholder = $("#answer").innerHTML;
 const retrievalLabel = $("#retrieval-label").textContent;
 let gate = props.default_gate;
 let retrieval = props.default_retrieval;
+let model = props.default_model;
 
 /** Create an element with a class and text. */
 function el(tag, className, text) {
@@ -94,7 +95,7 @@ function renderSources(sources) {
   $("#source-count").textContent = rows.length ? `${rows.length} passages` : "";
 }
 
-/** The best match similarity (the pipeline's top_score) against the refusal threshold. */
+/** The top dense similarity (the pipeline's top_score) against the refusal threshold. It is not the Sources score. */
 function renderGate(result) {
   const box = $("#gate");
   const g = result.gate;
@@ -163,7 +164,7 @@ $("#ask-form").addEventListener("submit", async (event) => {
   const ticker = setInterval(tick, 1000);
   let result;
   try {
-    result = await server.submit(question, gate, gate === "off" ? "dense" : retrieval);
+    result = await server.submit(question, gate, gate === "off" ? "dense" : retrieval, model);
   } catch (error) {
     result = { kind: "error", status: `Error: ${error?.message || error}` };
   }
@@ -186,3 +187,4 @@ renderSwitch($("#gates"), props.gates, gate, (value) => {
   syncRetrieval();
 });
 renderSwitch($("#retrievals"), props.retrievals, retrieval, (value) => (retrieval = value));
+renderSwitch($("#models"), props.models, model, (value) => (model = value));

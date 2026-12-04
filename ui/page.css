@@ -127,7 +127,7 @@ html, body, .gradio-container, .gradio-container .main, .gradio-container .wrap 
 .sources th { padding: 0 0 8px; font-size: 12px; font-weight: 400; color: var(--muted); text-align: left; }
 .sources th.num { text-align: right; }
 .sources th:nth-child(2) { width: 44px; }
-.sources th:nth-child(3) { width: 84px; }
+.sources th:nth-child(3) { width: 108px; } /* fits "Dense similarity" / "Reranker score" */
 .sources th:first-child { padding-left: 4px; }
 .sources td { padding: 10px 0; vertical-align: top; transition: background-color 160ms ease; }
 .sources tbody tr + tr td { border-top: 1px solid var(--rule); }
